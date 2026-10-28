@@ -6,7 +6,7 @@ param(
     [switch]$ScopeOnly,
     [switch]$HalAudio = $true,
     [ValidateSet(48000, 96000, 192000)][int]$CarrierHz = 48000,
-    [ValidateSet('MikroB', 'Xpro1')][string]$Route = 'Xpro1',
+    [ValidateSet('Default', 'MikroB', 'Xpro1')][string]$Route = 'Default',
     [switch]$CodecB
 )
 
@@ -14,8 +14,9 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $configuration = 'dsPIC33AK512_CLASSIC_SERIAL_UPDATE'
 $device = 'dsPIC33AK512MPS512'
-$enableB = $Stereo -or $Route -eq 'MikroB'
-$enableXpro = $Stereo -or $Route -eq 'Xpro1'
+$enableStereo = $Stereo -or ($Route -eq 'Default' -and -not $CodecB)
+$enableB = $enableStereo -or $Route -eq 'MikroB'
+$enableXpro = $enableStereo -or $Route -eq 'Xpro1' -or ($Route -eq 'Default' -and $CodecB)
 if ($enableB -and $CodecB) { throw 'CODEC-B and MikroBUS B PWM are mutually exclusive.' }
 if (-not $enableB -and -not $HalAudio) { throw 'XPRO1-only PWM requires -HalAudio.' }
 $carrierFactor = [int]($CarrierHz / 48000)
@@ -24,9 +25,9 @@ $defines = @("MPQ6612A_CARRIER_FACTOR=$carrierFactor", 'APP_PWM_OUTPUT=1', "APP_
     "APP_PWM_AUDIO_HAL=$([int][bool]$HalAudio)",
     "MPQ6612A_ENABLE_MIKROB=$([int][bool]$enableB)",
     "MPQ6612A_ENABLE_XPRO1=$([int][bool]$enableXpro)",
-    "MPQ6612A_STEREO=$([int][bool]$Stereo)")
+    "MPQ6612A_STEREO=$([int][bool]$enableStereo)")
 if ($ScopeOnly) { $defines += 'PWM_AUDIO_SCOPE_ONLY=1' }
-$routeName = if ($Stereo) { 'b_xpro1_stereo' } elseif ($enableB) { 'b' } else { 'xpro1' }
+$routeName = if ($enableStereo) { 'b_xpro1_stereo' } elseif ($enableB) { 'b' } else { 'xpro1' }
 $codecSuffix = if ($CodecB) { '_codec-b' } else { '' }
 $mode = if ($ScopeOnly) { '_scope-only' } else { '' }
 if ($HalAudio) { $mode += '_hal-audio' }
@@ -80,8 +81,8 @@ $manifest = [ordered]@{
     carrier_hz = $CarrierHz
     carrier_factor = $carrierFactor
     pwm_gain_db = if ($ScopeOnly) { 0 } else { 12 }
-    audio_channel = $(if ($Stereo) { 'L/R' } else { 'L' })
-    stereo = [bool]$Stereo
+    audio_channel = $(if ($enableStereo) { 'L/R' } else { 'L' })
+    stereo = [bool]$enableStereo
     scope_only = [bool]$ScopeOnly
     nsleep_policy = $(if ($ScopeOnly) { 'held-low' } else { 'coast-wake-neutral; brake-sleep-stop' })
     extra_defines = $defines

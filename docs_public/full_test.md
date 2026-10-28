@@ -319,7 +319,7 @@ letter, as `app_onmsg()` in `app_debug.c` dispatches them:
 | `n` | `src/app/uart_app/app_debug.c` | legacy `*nt` / `*nd`; most subcodes have been moved out and the survivors are gated |
 | `t` | `src/app/audio_transport/audio_transport_console.c` | `*tr` `*td<NN>` **`?td`** `*tq…` `*tf`. `?td` exists and is easy to miss — it is a `kind == '?'` branch inside `case 'd'`, not its own case label |
 | `f` | `src/app/resident_de/app/resident_de_app_console.c` | `?fu` `*fu5A` `?fm` `*fmA4` `*fmA5` `*feaa55`. Serial-update images only |
-| `c` | `src/app/apps/classic/classic_console.c` | Classic's own module, reached through `app_onmsg()`'s `default:` → `sonora_app_console_onmsg()`. **Grepping `app_debug.c` for `case 'c'` finds nothing** |
+| `c` | `src/app/apps/classic/classic_console.c` | Classic's own module, reached through `app_onmsg()`'s `default:` → `sonora_app_console_onmsg()`. AK512 Classic CAN 500 kbit/s (FD off): `*cc0100` off, `*cc0101` on+ID defaults+2 s periodic TX, `*cc0102` on+ID defaults without periodic TX, `*cc0200/01` periodic TX off/on, `*cc03HHLL` TX ID, `*cc04HHLL` RX ID; query with `?cc`, `?cc01`, `?cc02`, `?cc03`, `?cc04`. `*tq0000` does not stop CAN service or CAN TX logging. IDs are standard 11-bit `0000..07FF`. **Grepping `app_debug.c` for `case 'c'` finds nothing** |
 | `a` | `src/app/apps/asrc/asrc_console.c` | ASRC's own module, same `default:` route |
 
 `src/app/uart_app/app_biquad_coeff_csv.c` is the CSV marker-line handler rather than a

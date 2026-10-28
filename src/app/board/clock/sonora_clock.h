@@ -38,6 +38,12 @@
 /* SPI/I2S/TDM consumes CLKGEN9 when dsPIC is the transport clock master. */
 #define SONORA_CLOCK_SPI_TDM_CLKGEN9_HZ        (SONORA_CLOCK_BOOT_CLKGEN_HZ)
 
+/* CAN1 consumes CLKGEN10. It stays unconfigured at boot and is started only
+ * when the AK512 Classic runtime CAN service is enabled. */
+#define SONORA_CLOCK_CAN_CLKGEN10_DIVIDE_BY    (10u)
+#define SONORA_CLOCK_CAN_FCAN_HZ \
+    (PLL1_CLK_HZ / SONORA_CLOCK_CAN_CLKGEN10_DIVIDE_BY)
+
 /* PLL2(798.72 MHz)/4 = 199.68 MHz for CLKGEN9 when SPI2's transport clock is
  * taken from PLL2 instead of PLL1. */
 #define SONORA_CLOCK_SPI2_PLL2_DIVIDE_BY       (4u)
@@ -94,6 +100,9 @@ typedef enum {
 #define SONORA_CLOCK_FAIL_CLKGEN9         (13u)
 
 bool sonora_clock_boot_init(void);
+
+/* Prepare PLL1 / 10 -> CLKGEN10 = 20 MHz for CAN/CAN FD. */
+bool sonora_clock_can_prepare(nora_clock_status_t *detail);
 
 /* Valid after sonora_clock_boot_init() returned false. */
 unsigned sonora_clock_boot_fail_stage(void);

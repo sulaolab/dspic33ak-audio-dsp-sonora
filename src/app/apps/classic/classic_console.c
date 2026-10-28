@@ -15,6 +15,7 @@
 #include "board/devices/pot_drv.h"
 #include "dsp/gain_ctrl.h"
 #include "classic_controls.h"   // UsrOperate_* (raw hotkey actions)
+#include "classic_can.h"
 
 #if defined(ENA_BIQUAD_TIER1_BENCH) && ENA_BIQUAD_TIER1_BENCH
 #include "dsp/biquad_tier1_bench.h"
@@ -485,6 +486,121 @@ void sonora_app_console_onmsg( app_console_msg_t* msg )
 
     switch( msg->name )
     {
+    case 'c':   // AK512 Classic CAN runtime control
+        {
+            const uint16_t in_len = msg->data_len;
+            const uint8_t subcode = (in_len > 0u) ? msg->data[0] : 0xFFu;
+            bool ok = true;
+
+            if (!classic_can_is_supported())
+            {
+                msg->data_len = 0u;
+                printf(" CAN1 unsupported in this build\n");
+                msg->status = APP_CONSOLE_ERR_UNSUPPORTED;
+                break;
+            }
+
+            if ((msg->kind == '?') && (in_len == 0u))
+            {
+                msg->data_len = 0u;
+                classic_can_print_status();
+                msg->status = APP_CONSOLE_OK;
+            }
+            else if ((msg->kind == '?') && (in_len == 1u))
+            {
+                switch (subcode)
+                {
+                case 0x01u:
+                    msg->data[0] = !classic_can_is_enabled()
+                                 ? 0u
+                                 : (classic_can_periodic_tx_enabled() ? 1u : 2u);
+                    msg->data_len = 1u;
+                    printf(" CAN1 control=%u (%s)\n", (unsigned)msg->data[0],
+                           (msg->data[0] == 0u) ? "off" :
+                           ((msg->data[0] == 1u) ? "on, periodic TX" :
+                                                  "on, no periodic TX"));
+                    msg->status = APP_CONSOLE_OK;
+                    break;
+                case 0x02u:
+                    msg->data[0] = classic_can_periodic_tx_enabled() ? 1u : 0u;
+                    msg->data_len = 1u;
+                    printf(" CAN1 periodic TX=%s\n", msg->data[0] ? "on" : "off");
+                    msg->status = APP_CONSOLE_OK;
+                    break;
+                case 0x03u:
+                    {
+                        const uint16_t id = classic_can_tx_id();
+                        msg->data[0] = (uint8_t)(id >> 8);
+                        msg->data[1] = (uint8_t)id;
+                        msg->data_len = 2u;
+                        printf(" CAN1 TX id=0x%03X\n", (unsigned)id);
+                        msg->status = APP_CONSOLE_OK;
+                    }
+                    break;
+                case 0x04u:
+                    {
+                        const uint16_t id = classic_can_rx_id();
+                        msg->data[0] = (uint8_t)(id >> 8);
+                        msg->data[1] = (uint8_t)id;
+                        msg->data_len = 2u;
+                        printf(" CAN1 RX id=0x%03X\n", (unsigned)id);
+                        msg->status = APP_CONSOLE_OK;
+                    }
+                    break;
+                default:
+                    msg->data_len = 0u;
+                    printf(" CAN1 query: ?cc, ?cc01, ?cc02, ?cc03, ?cc04\n");
+                    msg->status = APP_CONSOLE_ERR_BAD_DATA;
+                    break;
+                }
+            }
+            else if ((msg->kind == '*') && (in_len == 2u) &&
+                     (subcode == 0x01u) && (msg->data[1] <= 2u))
+            {
+                msg->data_len = 0u;
+                ok = (msg->data[1] == 0u)
+                   ? classic_can_disable()
+                   : classic_can_enable(msg->data[1] == 1u);
+                msg->status = ok ? APP_CONSOLE_OK : APP_CONSOLE_ERR_OPERATION_FAILED;
+            }
+            else if ((msg->kind == '*') && (in_len == 2u) &&
+                     (subcode == 0x02u) && (msg->data[1] <= 1u))
+            {
+                classic_can_set_periodic_tx_enabled(msg->data[1] != 0u);
+                printf(" CAN1 periodic TX=%s\n", msg->data[1] ? "on" : "off");
+                msg->data_len = 0u;
+                msg->status = APP_CONSOLE_OK;
+            }
+            else if ((msg->kind == '*') && (in_len == 3u) &&
+                     ((subcode == 0x03u) || (subcode == 0x04u)))
+            {
+                const uint16_t id = (uint16_t)(((uint16_t)msg->data[1] << 8) |
+                                               (uint16_t)msg->data[2]);
+                ok = (subcode == 0x03u) ? classic_can_set_tx_id(id)
+                                        : classic_can_set_rx_id(id);
+                if (ok)
+                {
+                    printf(" CAN1 %s id=0x%03X\n",
+                           (subcode == 0x03u) ? "TX" : "RX", (unsigned)id);
+                }
+                else
+                {
+                    printf(" CAN1 standard ID must be 0000..07FF\n");
+                }
+                msg->data_len = 0u;
+                msg->status = ok ? APP_CONSOLE_OK : APP_CONSOLE_ERR_BAD_DATA;
+            }
+            else
+            {
+                msg->data_len = 0u;
+                printf(" CAN1: *cc0100 off; *cc0101 on+defaults+TX; *cc0102 on+defaults no TX\n");
+                printf("       *cc0200/01 periodic TX off/on\n");
+                printf("       *cc03HHLL TX ID; *cc04HHLL RX ID; queries ?cc[01|02|03|04]\n");
+                msg->status = APP_CONSOLE_ERR_BAD_DATA;
+            }
+        }
+        break;
+
     case 'm': // ?cm: digital mute and ramp status
         if( msg->kind == '?' && msg->data_len == 0u ) {
             app_mute_print(); msg->status = APP_CONSOLE_OK;

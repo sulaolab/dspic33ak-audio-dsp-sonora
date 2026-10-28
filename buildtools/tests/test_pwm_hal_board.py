@@ -299,7 +299,13 @@ def main():
             cmd=[str(CC),'-std=c99','-O2','-Wall','-Wextra','-Werror','-Wno-unused-function','-Wno-unused-variable','-I',str(case),'-I',str(ROOT/'src/app/board/audio'),'-I',str(HAL),str(case/'test.c'),str(HAL/'nora_pwm_audio.c'),str(HAL/'nora_pwm_audio_modulator.c'),'-o',str(case/'t.exe')]
             r=subprocess.run(cmd,capture_output=True,text=True)
             if r.returncode:raise RuntimeError(r.stdout+r.stderr)
-            r=subprocess.run([str(case/'t.exe')],capture_output=True,text=True)
+            try:
+                r=subprocess.run([str(case/'t.exe')],capture_output=True,text=True,timeout=10)
+            except subprocess.TimeoutExpired as exc:
+                raise RuntimeError(
+                    f'host case timed out: output={output} b={b} xpro={xpro} '
+                    f'scope={scope} nano_slot={nano_slot} factor={factor}'
+                ) from exc
             if r.returncode:raise RuntimeError(r.stdout+r.stderr+str(r.returncode))
             print(r.stdout.strip())
 if __name__=='__main__':main()

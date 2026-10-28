@@ -23,7 +23,10 @@
   #define APP_USE_CCP_FS_DETECT (0)
 #endif
 
-/* Sonora AK512 Classic 1: keep MikroBUS B available for a second codec.
+/* Sonora AK512 Classic 1: enable the established two-channel PWM speaker route
+ * by default: MikroBUS B is L and upper XPRO1 is R.  Explicit route defines can
+ * still select either connector alone, or move PWM to XPRO1 when the optional
+ * MikroBUS-B codec is requested.
  * These defaults do not apply to AK128, ASRC, USB or 96 kHz presets. */
 #if (APP_BUILD == APP_BUILD_STD_DEMO_1) && defined(__dsPIC33AK512MPS512__)
   #ifndef APP_PWM_OUTPUT
@@ -32,12 +35,18 @@
   #ifndef MPQ6612A_ENABLE_MIKROB
     #if defined(MPQ6612A_STEREO) && MPQ6612A_STEREO
       #define MPQ6612A_ENABLE_MIKROB (1) /* compatibility with the stereo recipe */
-    #else
+    #elif defined(APP_REQ_MIKROB_WM8904) && APP_REQ_MIKROB_WM8904
       #define MPQ6612A_ENABLE_MIKROB (0)
+    #else
+      #define MPQ6612A_ENABLE_MIKROB (APP_PWM_OUTPUT == 1)
     #endif
   #endif
   #ifndef MPQ6612A_ENABLE_XPRO1
-    #define MPQ6612A_ENABLE_XPRO1 (APP_PWM_OUTPUT == 1)
+    #if defined(MPQ6612A_STEREO)
+      #define MPQ6612A_ENABLE_XPRO1 (MPQ6612A_STEREO) /* explicit mono/stereo recipe */
+    #else
+      #define MPQ6612A_ENABLE_XPRO1 (APP_PWM_OUTPUT == 1)
+    #endif
   #endif
   #ifndef APP_PWM_AUDIO_HAL
     #define APP_PWM_AUDIO_HAL (APP_PWM_OUTPUT == 1)

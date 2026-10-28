@@ -111,6 +111,21 @@ bool sonora_clock_boot_init(void)
     return true;
 }
 
+bool sonora_clock_can_prepare(nora_clock_status_t *detail)
+{
+    const nora_clock_dspic33ak_clkgen_config_t can_clock = {
+        .source = NORA_CLOCK_SOURCE_PLL_1,
+        .divide_by = SONORA_CLOCK_CAN_CLKGEN10_DIVIDE_BY,
+    };
+    const nora_clock_status_t status = nora_clock_dspic33ak_clkgen_configure(
+        NORA_CLOCK_DSPIC33AK_CLKGEN_10, &can_clock);
+
+    if (detail != 0) {
+        *detail = status;
+    }
+    return status == NORA_CLOCK_OK;
+}
+
 /* -------------------------------------------------------------------------- */
 /* The one PLL2 configuration request in the project                           */
 /* -------------------------------------------------------------------------- */

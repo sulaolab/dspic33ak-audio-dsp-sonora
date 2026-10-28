@@ -1,4 +1,5 @@
 #include "app_specific_config_defs.h"
+#include "classic_can.h"
 
 #if !SONORA_APP_IS_CLASSIC
 #  error "classic_demo_app.c is Classic-app-owned; build it only in a Classic manifest (SONORA_APP_IS_CLASSIC). Check nbproject/configurations.xml source exclusions."
@@ -194,6 +195,8 @@ void sonora_app_print_banner( void )
 
 void sonora_app_prepare( void )
 {
+    classic_can_init_off();
+
     /* Rate-independent gain table: built once here, before audio_transport_start_route
      * calls the fs-parameterized prepare hook (main.c calls this before start_audio). */
     audio_gains_init();
@@ -267,6 +270,9 @@ void sonora_app_process_controls( void )
 
 bool sonora_app_service( void )
 {
+    /* CAN service and its per-TX printf are deliberately independent of the
+     * audio telemetry parent switch. *tq0000 must not stop CAN RX/TX/logging. */
+    classic_can_service();
     return false;
 }
 
