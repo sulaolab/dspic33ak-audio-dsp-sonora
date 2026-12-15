@@ -23,9 +23,9 @@ cannot drift — the source it builds is hand-written like everything else.)
 **New here? Read [Quick start](#quick-start) and build `Classic 1`.** That is
 the project reference and the one-codec Classic default: one WM8904 on
 MikroBUS-A, one clock domain, and a DSP chain you can hear and switch on and off
-from the console. AK512 Classic 1 also enables an MPQ6612A PWM output on
-upper XPRO1/J17 by default; see [PWM audio](#pwm-audio) for the optional board
-and how to disable that output.
+from the console. AK512 Classic 1 is codec-only by default (no PWM output);
+see [PWM audio](#pwm-audio) for the optional MPQ6612A PWM output and how to
+enable it.
 
 ## What is in the box
 
@@ -188,9 +188,13 @@ these commands work from anywhere.
 
 ### PWM audio
 
-AK512 Classic 1 enables the common PCM-to-PWM HAL and an MPQ6612A board on
-upper XPRO1/J17 through an ATMBUSADAPTER_XPRO adapter. MikroBUS-A remains the
-WM8904 input/output; MikroBUS-B is available for another codec or PWM board.
+AK512 Classic 1 is codec-only by default: `APP_PWM_OUTPUT` defaults to 0, so
+no PWM route is enabled. Build with `-Define APP_PWM_OUTPUT=1` to enable the
+common PCM-to-PWM HAL and an MPQ6612A board on upper XPRO1/J17 through an
+ATMBUSADAPTER_XPRO adapter (with `APP_PWM_OUTPUT=1`, MikroBUS-B carries
+processed L and XPRO1 carries processed R by default). MikroBUS-A remains the
+WM8904 input/output either way; MikroBUS-B is available for another codec or
+PWM board.
 The XPRO1 PWM board uses IN1=EXT7, IN2=EXT15, nSLEEP=EXT5, nFAULT=EXT9 and
 VISEN=EXT3. Check the board pin labels and supply before connecting speakers.
 
@@ -199,10 +203,10 @@ That includes an absent board or asserted fault; a High result does not prove
 that the power stage supply is present. A missing PWM board reports a PWM
 initialization warning while the WM8904 path remains available.
 
-For a codec-only Classic 1 build, use
-`buildtools/build.ps1 -Define APP_PWM_OUTPUT=0`. To enable both PWM routes,
-use `-Define MPQ6612A_ENABLE_MIKROB=1`: MikroBUS-B carries processed L and
-XPRO1 carries processed R. Each populated route can run independently.
+With `APP_PWM_OUTPUT=1`, both PWM routes are enabled by default:
+MikroBUS-B carries processed L and XPRO1 carries processed R
+(`-Define MPQ6612A_ENABLE_MIKROB=1` selects the MikroBUS-B route explicitly).
+Each populated route can run independently.
 MikroBUS-B PWM conflicts with WM8904-B, and XPRO1 PWM conflicts with USB
 audio input; incompatible combinations are rejected at compile time.
 AK128, ASRC and other Classic profiles keep PWM audio disabled by default.

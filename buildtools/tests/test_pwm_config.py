@@ -16,12 +16,12 @@ def main():
     args = parser.parse_args()
     # Each successful case checks resolved values, not just preprocessing success.
     cases = [
-        ('classic1_default', [], {'APP_USE_PWM_AUDIO': 1, 'APP_PWM_AUDIO_HAL': 1, 'MPQ6612A_ENABLE_MIKROB': 1, 'MPQ6612A_ENABLE_XPRO1': 1, 'MPQ6612A_STEREO': 1, 'APP_USE_SPI2_AUDIO': 0, 'MPQ6612A_IN1_RP': 98, 'MPQ6612A_IN2_RP': 29, 'MPQ6612A_RIGHT_IN1_RP': 21}, None),
-        ('codec_b_xpro', ['APP_REQ_MIKROB_WM8904=1'], {'APP_USE_SPI2_AUDIO': 1, 'MPQ6612A_ENABLE_MIKROB': 0, 'MPQ6612A_IN1_RP': 21}, None),
+        ('classic1_default', [], {'APP_PWM_OUTPUT': 0, 'APP_USE_PWM_AUDIO': 0, 'APP_PWM_AUDIO_HAL': 0, 'MPQ6612A_ENABLE_MIKROB': 0, 'MPQ6612A_ENABLE_XPRO1': 0, 'MPQ6612A_STEREO': 0, 'APP_USE_SPI2_AUDIO': 0}, None),
+        ('codec_b_xpro', ['APP_PWM_OUTPUT=1', 'APP_REQ_MIKROB_WM8904=1'], {'APP_USE_SPI2_AUDIO': 1, 'MPQ6612A_ENABLE_MIKROB': 0, 'MPQ6612A_IN1_RP': 21}, None),
         ('codec_b_pwm_off', ['APP_REQ_MIKROB_WM8904=1', 'MPQ6612A_ENABLE_XPRO1=0'], {'APP_USE_SPI2_AUDIO': 1, 'APP_USE_PWM_AUDIO': 0}, None),
-        ('mikrob_mono', ['MPQ6612A_STEREO=0'], {'MPQ6612A_ENABLE_MIKROB': 1, 'MPQ6612A_ENABLE_XPRO1': 0, 'MPQ6612A_STEREO': 0, 'MPQ6612A_IN1_RP': 98}, None),
-        ('old_stereo_recipe', ['MPQ6612A_STEREO=1'], {'MPQ6612A_ENABLE_MIKROB': 1, 'MPQ6612A_ENABLE_XPRO1': 1, 'APP_PWM_AUDIO_HAL': 1}, None),
-        ('b_only_direct', ['MPQ6612A_ENABLE_MIKROB=1', 'MPQ6612A_ENABLE_XPRO1=0', 'APP_PWM_AUDIO_HAL=0'], {'MPQ6612A_STEREO': 0, 'MPQ6612A_IN2_RP': 29, 'APP_PWM_AUDIO_HAL': 0}, None),
+        ('mikrob_mono', ['APP_PWM_OUTPUT=1', 'MPQ6612A_STEREO=0'], {'MPQ6612A_ENABLE_MIKROB': 1, 'MPQ6612A_ENABLE_XPRO1': 0, 'MPQ6612A_STEREO': 0, 'MPQ6612A_IN1_RP': 98}, None),
+        ('old_stereo_recipe', ['APP_PWM_OUTPUT=1', 'MPQ6612A_STEREO=1'], {'MPQ6612A_ENABLE_MIKROB': 1, 'MPQ6612A_ENABLE_XPRO1': 1, 'APP_PWM_AUDIO_HAL': 1}, None),
+        ('b_only_direct', ['APP_PWM_OUTPUT=1', 'MPQ6612A_ENABLE_MIKROB=1', 'MPQ6612A_ENABLE_XPRO1=0', 'APP_PWM_AUDIO_HAL=0'], {'MPQ6612A_STEREO': 0, 'MPQ6612A_IN2_RP': 29, 'APP_PWM_AUDIO_HAL': 0}, None),
         ('legacy', ['APP_PWM_OUTPUT=0', 'APP_USE_PWM_AUDIO=1'], {'MPQ6612A_ENABLE_XPRO1': 0, 'MPQ6612A_ENABLE_MIKROB': 0, 'APP_PWM_AUDIO_HAL': 0}, None),
         ('classic2', ['APP_BUILD=APP_BUILD_STD_DEMO_2'], {'APP_PWM_OUTPUT': 0, 'APP_USE_PWM_AUDIO': 0, 'APP_USE_SPI2_AUDIO': 1}, None),
         ('classic_drc', ['APP_BUILD=APP_BUILD_DRC_DEMO'], {'APP_PWM_OUTPUT': 0, 'APP_USE_PWM_AUDIO': 0, 'APP_USE_SPI2_AUDIO': 1}, None),
@@ -34,9 +34,9 @@ def main():
         ('usb_xpro_conflict', ['ENA_USB_AUDIO_IN', 'MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=1'], {}, 'XPRO1 PWM conflicts with USB'),
         ('direct_xpro_rejected', ['MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=1', 'APP_PWM_AUDIO_HAL=0'], {}, 'XPRO1-only PWM requires'),
         ('invalid_route', ['MPQ6612A_ENABLE_MIKROB=2'], {}, 'route enables must be 0 or 1'),
-        ('pwm_without_route', ['MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=0', 'APP_USE_PWM_AUDIO=1'], {}, 'requires at least one enabled output route'),
-        ('scope_without_output', ['MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=0', 'PWM_AUDIO_SCOPE_ONLY=1'], {}, 'scope-only requires an enabled PWM output'),
-        ('route_with_pwm_disabled', ['APP_USE_PWM_AUDIO=0'], {}, 'Disable MPQ6612A route enables'),
+        ('pwm_without_route', ['APP_PWM_OUTPUT=1', 'MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=0', 'APP_USE_PWM_AUDIO=1'], {}, 'requires at least one enabled output route'),
+        ('scope_without_output', ['APP_PWM_OUTPUT=1', 'MPQ6612A_ENABLE_MIKROB=0', 'MPQ6612A_ENABLE_XPRO1=0', 'PWM_AUDIO_SCOPE_ONLY=1'], {}, 'scope-only requires an enabled PWM output'),
+        ('route_with_pwm_disabled', ['APP_PWM_OUTPUT=1', 'APP_USE_PWM_AUDIO=0'], {}, 'Disable MPQ6612A route enables'),
         ('inconsistent_stereo', ['MPQ6612A_STEREO=1', 'MPQ6612A_ENABLE_MIKROB=0'], {}, 'STEREO must match'),
         ('legacy_codec_b_conflict', ['APP_PWM_OUTPUT=0', 'APP_USE_PWM_AUDIO=1', 'APP_REQ_MIKROB_WM8904=1'], {}, 'Legacy MIC4607 PWM conflicts'),
     ]
